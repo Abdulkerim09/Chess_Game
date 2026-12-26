@@ -18,9 +18,7 @@ export function GameProvider({ children, gameSettings = {} }) {
         aiDifficulty = 'medium',
         isTimed = false,
         timePerPlayer = 600, // 10 minutes in seconds
-        playerColor = 'white',
-        initialBoardTheme = 'classic',
-        initialPieceTheme = 'classic'
+        playerColor = 'white'
     } = gameSettings;
 
     const initialBoard = createInitialBoard();
@@ -40,10 +38,6 @@ export function GameProvider({ children, gameSettings = {} }) {
 
     // AI state
     const [isAIThinking, setIsAIThinking] = useState(false);
-
-    // Theme state
-    const [boardTheme, setBoardTheme] = useState(initialBoardTheme);
-    const [pieceTheme, setPieceTheme] = useState(initialPieceTheme);
 
     // Timer state
     const [whiteTime, setWhiteTime] = useState(timePerPlayer);
@@ -304,12 +298,7 @@ export function GameProvider({ children, gameSettings = {} }) {
         blackTime,
         formatTime,
         // Player color (for board orientation)
-        playerColor,
-        // Themes
-        boardTheme,
-        pieceTheme,
-        setBoardTheme,
-        setPieceTheme
+        playerColor
     };
 
     return (

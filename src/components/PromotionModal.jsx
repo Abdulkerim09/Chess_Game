@@ -1,5 +1,6 @@
-import { PIECE_IMAGES, PIECES } from '../utils/chessLogic';
-import './PromotionModal.css';
+import { PIECES } from '../utils/chessLogic';
+import Piece from './Piece';
+import './Modals.css';
 
 const PROMOTION_OPTIONS = [
     { type: PIECES.QUEEN, name: 'Vezir' },
@@ -12,25 +13,15 @@ export default function PromotionModal({ color, onSelect }) {
     if (!color) return null;
 
     return (
-        <div className="promotion-overlay">
-            <div className="promotion-modal">
-                <h3 className="promotion-title">Piyonu Terfi Ettir</h3>
-                <p className="promotion-subtitle">Hangi taşa dönüştürmek istiyorsun?</p>
-
+        <div className="overlay">
+            <div className="window modal" role="dialog" aria-label="Piyon terfisi">
+                <h2 className="modal-title">Piyon terfi etti</h2>
+                <p className="modal-text">Hangi taşa dönüşsün?</p>
                 <div className="promotion-options">
                     {PROMOTION_OPTIONS.map(({ type, name }) => (
-                        <button
-                            key={type}
-                            className={`promotion-option ${color}`}
-                            onClick={() => onSelect(type)}
-                            title={name}
-                        >
-                            <img
-                                src={PIECE_IMAGES[color][type]}
-                                alt={name}
-                                className="promotion-piece-img"
-                            />
-                            <span className="promotion-name">{name}</span>
+                        <button key={type} className="choice promotion-option" onClick={() => onSelect(type)}>
+                            <Piece color={color} type={type} shape="tall" />
+                            <span className="choice-name">{name}</span>
                         </button>
                     ))}
                 </div>

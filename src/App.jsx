@@ -1,4 +1,6 @@
 import { useState, useCallback } from 'react';
+import Scene from './components/Scene';
+import AppearancePanel from './components/AppearancePanel';
 import { GameProvider } from './context/GameContext';
 import MainMenu from './components/MainMenu';
 import Board from './components/Board';
@@ -10,14 +12,14 @@ import './App.css';
 
 // Game component that uses context
 function Game({ onBackToMenu }) {
-    const { pendingPromotion, handlePromotion, isAIThinking } = useGame();
+    const { pendingPromotion, handlePromotion } = useGame();
+    const [showAppearance, setShowAppearance] = useState(false);
 
     return (
         <>
-            <h1 className="title">Satranç</h1>
-            <StatusBar onBackToMenu={onBackToMenu} />
-            <div className={`board-container ${isAIThinking ? 'ai-thinking' : ''}`}>
+            <div className="game">
                 <Board />
+                <StatusBar onBackToMenu={onBackToMenu} onOpenAppearance={() => setShowAppearance(true)} />
             </div>
             <GameOverModal onBackToMenu={onBackToMenu} />
             {pendingPromotion && (
@@ -25,6 +27,11 @@ function Game({ onBackToMenu }) {
                     color={pendingPromotion.color}
                     onSelect={handlePromotion}
                 />
+            )}
+            {showAppearance && (
+                <div className="overlay">
+                    <AppearancePanel onClose={() => setShowAppearance(false)} />
+                </div>
             )}
         </>
     );
@@ -46,6 +53,7 @@ function App() {
 
     return (
         <div className="game-container">
+            <Scene />
             {gameMode === 'menu' && (
                 <MainMenu onStartGame={handleStartGame} />
             )}

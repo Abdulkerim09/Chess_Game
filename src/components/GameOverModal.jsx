@@ -1,59 +1,33 @@
 import { useGame } from '../context/GameContext';
-import './GameOverModal.css';
+import Icon from './Icon';
+import Piece from './Piece';
+import './Modals.css';
 
 export default function GameOverModal({ onBackToMenu }) {
     const { isGameOver, winner, gameStatus, restartGame, isAI, aiColor } = useGame();
 
     if (!isGameOver) return null;
 
-    const getWinnerText = () => {
-        if (gameStatus === 'stalemate') {
-            return '🤝 Berabere!';
-        }
-
-        if (isAI) {
-            if (winner === aiColor) {
-                return '😔 Kaybettin!';
-            } else {
-                return '🎉 Kazandın!';
-            }
-        }
-
-        return winner === 'white' ? '⚪ Beyaz Kazandı!' : '⚫ Siyah Kazandı!';
-    };
-
-    const getSubText = () => {
-        if (gameStatus === 'stalemate') {
-            return 'Pat durumu - Hareket edecek yer kalmadı';
-        }
-        if (gameStatus === 'timeout') {
-            return 'Süre doldu!';
-        }
-        return 'Şah Mat!';
-    };
-
-    const getEmoji = () => {
-        if (gameStatus === 'stalemate') return '🤝';
-        if (isAI && winner === aiColor) return '🤖';
-        return '👑';
-    };
+    const isDraw = gameStatus === 'stalemate';
+    const title = isDraw ? 'Berabere'
+        : isAI ? (winner === aiColor ? 'Kaybettin' : 'Kazandın!')
+            : winner === 'white' ? 'Beyaz kazandı!' : 'Siyah kazandı!';
+    const reason = isDraw ? 'Pat: oynanacak hamle kalmadı'
+        : gameStatus === 'timeout' ? 'Süre doldu' : 'Şah mat';
+    const loser = winner === 'white' ? 'black' : 'white';
 
     return (
-        <div className="game-over-overlay">
-            <div className="game-over-modal">
-                <div className="winner-crown">{getEmoji()}</div>
-                <h2 className={`winner-text ${winner} ${isAI && winner !== aiColor ? 'winner' : ''}`}>
-                    {getWinnerText()}
-                </h2>
-                <p className="sub-text">{getSubText()}</p>
-
-                <div className="modal-buttons">
-                    <button className="btn primary" onClick={restartGame}>
-                        ♟️ Tekrar Oyna
-                    </button>
-                    <button className="btn secondary" onClick={onBackToMenu}>
-                        🏠 Ana Menü
-                    </button>
+        <div className="overlay">
+            <div className="window modal" role="dialog" aria-label={title}>
+                <div className={`podium ${isDraw ? 'draw' : ''}`} aria-hidden="true">
+                    <Piece color={isDraw ? 'white' : winner} type="king" shape="tall" zoom={2} />
+                    <Piece color={isDraw ? 'black' : loser} type="king" shape="tall" zoom={2} className="fallen" />
+                </div>
+                <h2 className="modal-title">{title}</h2>
+                <p className="modal-text">{reason}</p>
+                <div className="modal-actions">
+                    <button className="btn" onClick={onBackToMenu}><Icon name="home" />Ana menü</button>
+                    <button className="btn primary" onClick={restartGame}><Icon name="play" />Tekrar oyna</button>
                 </div>
             </div>
         </div>

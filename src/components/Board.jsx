@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
 import { useGame } from '../context/GameContext';
-import { PIECE_IMAGES, BOARD_SIZE } from '../utils/chessLogic';
-import { BOARD_THEMES, PIECE_THEMES } from '../utils/theme';
+import { useAppearance } from '../context/AppearanceContext';
+import { PIECES } from '../utils/chessLogic';
+import { BOARD_THEMES, findById } from '../utils/theme';
+import { BOARD_H, BOARD_W, BORDER, CELL, getBoardImage } from '../pixel/board';
+import Piece from './Piece';
 import './Board.css';
 
-const CELL_SIZE = 64;
-const PADDING = 24;
 const DRAG_THRESHOLD = 5; // px before a press becomes a drag
 
 export default function Board() {
@@ -18,13 +19,13 @@ export default function Board() {
         currentPlayer,
         playerColor,
         isAI,
-        boardTheme,
-        pieceTheme
+        aiColor,
+        isGameOver
     } = useGame();
 
-    // Get active themes
-    const activeBoardTheme = BOARD_THEMES.find(t => t.id === boardTheme) || BOARD_THEMES[0];
-    const activePieceTheme = PIECE_THEMES.find(t => t.id === pieceTheme) || PIECE_THEMES[0];
+    const { settings, screen: { px } } = useAppearance();
+    const cellSize = CELL * px;
+    const border = BORDER * px;
 
     // Determine if board should be flipped (when player is black in AI mode)
     const isFlipped = isAI && playerColor === 'black';
@@ -45,8 +46,8 @@ export default function Board() {
     // Board square under the pointer, or null when outside the board
     const getCellAt = (clientX, clientY) => {
         const rect = boardRef.current.getBoundingClientRect();
-        const displayCol = Math.floor((clientX - rect.left - PADDING) / CELL_SIZE);
-        const displayRow = Math.floor((clientY - rect.top - PADDING) / CELL_SIZE);
+        const displayCol = Math.floor((clientX - rect.left - border) / cellSize);
+        const displayRow = Math.floor((clientY - rect.top - border) / cellSize);
         if (displayRow < 0 || displayRow > 7 || displayCol < 0 || displayCol > 7) return null;
         return getActualPosition(displayRow, displayCol);
     };
@@ -100,16 +101,6 @@ export default function Board() {
         return isValidMove(row, col) && board[row][col] !== null;
     };
 
-    // File and rank labels - reverse if flipped
-    const files = isFlipped
-        ? ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a']
-        : ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-    const ranks = isFlipped
-        ? ['1', '2', '3', '4', '5', '6', '7', '8']
-        : ['8', '7', '6', '5', '4', '3', '2', '1'];
-
-    const boardSize = BOARD_SIZE * CELL_SIZE + PADDING * 2;
-
     // Convert display position to actual board position
     const getActualPosition = (displayRow, displayCol) => {
         if (isFlipped) {
@@ -121,107 +112,71 @@ export default function Board() {
         return { row: displayRow, col: displayCol };
     };
 
+    // King of the side that is in check or mated
+    const threatened = gameStatus === 'check' ? currentPlayer
+        : gameStatus === 'checkmate' ? (currentPlayer === 'white' ? 'black' : 'white') : null;
+
     return (
-        <div className="board-wrapper">
-            <div
-                ref={boardRef}
-                className={`board ${gameStatus === 'check' ? 'in-check' : ''} ${drag ? 'dragging' : ''}`}
-                style={{
-                    width: boardSize,
-                    height: boardSize,
-                    backgroundImage: `url(${activeBoardTheme.img})`,
-                    '--theme-color': activeBoardTheme.color,
-                    '--piece-filter-white': activePieceTheme.whiteFilter,
-                    '--piece-filter-black': activePieceTheme.blackFilter
-                }}
-            >
-                {/* Rank labels (1-8) */}
-                <div className="rank-labels">
-                    {ranks.map((rank, i) => (
-                        <div
-                            key={`rank-${i}`}
-                            className="label"
-                            style={{ top: PADDING + i * CELL_SIZE + CELL_SIZE / 2 }}
-                        >
-                            {rank}
-                        </div>
-                    ))}
-                </div>
+        <div
+            ref={boardRef}
+            className={`board ${drag ? 'dragging' : ''}`}
+            style={{
+                width: BOARD_W * px,
+                height: BOARD_H * px,
+                backgroundImage: `url(${getBoardImage(findById(BOARD_THEMES, settings.board), isFlipped)})`
+            }}
+        >
+            {Array.from({ length: 64 }).map((_, index) => {
+                const displayRow = Math.floor(index / 8);
+                const displayCol = index % 8;
 
-                {/* File labels (a-h) */}
-                <div className="file-labels">
-                    {files.map((file, i) => (
-                        <div
-                            key={`file-${i}`}
-                            className="label"
-                            style={{ left: PADDING + i * CELL_SIZE + CELL_SIZE / 2 }}
-                        >
-                            {file}
-                        </div>
-                    ))}
-                </div>
+                // Get actual board position (may be flipped)
+                const { row, col } = getActualPosition(displayRow, displayCol);
 
-                {/* Board cells */}
-                {Array.from({ length: 64 }).map((_, index) => {
-                    const displayRow = Math.floor(index / 8);
-                    const displayCol = index % 8;
+                const piece = board[row][col];
+                const valid = isValidMove(row, col);
+                const capture = isCapture(row, col);
+                const isDragged = drag?.row === row && drag?.col === col;
+                const isDragOver = drag?.over?.row === row && drag?.over?.col === col;
+                const className = [
+                    'cell',
+                    isSelected(row, col) && 'selected',
+                    valid && 'valid-move',
+                    capture && 'capture',
+                    isDragOver && 'drag-over',
+                    piece?.type === PIECES.KING && piece.color === threatened && 'in-check',
+                    piece?.color === currentPlayer && !isGameOver && !(isAI && currentPlayer === aiColor) && 'can-select'
+                ].filter(Boolean).join(' ');
 
-                    // Get actual board position (may be flipped)
-                    const { row, col } = getActualPosition(displayRow, displayCol);
-
-                    const piece = board[row][col];
-                    const isLight = (row + col) % 2 === 0;
-                    const selected = isSelected(row, col);
-                    const valid = isValidMove(row, col);
-                    const capture = isCapture(row, col);
-                    const isDragged = drag?.row === row && drag?.col === col;
-                    const isDragOver = drag?.over?.row === row && drag?.over?.col === col;
-
-                    return (
-                        <div
-                            key={`cell-${displayRow}-${displayCol}`}
-                            className={`
-                                cell 
-                                ${isLight ? 'light' : 'dark'}
-                                ${selected ? 'selected' : ''}
-                                ${valid ? 'valid-move' : ''}
-                                ${capture ? 'capture' : ''}
-                                ${isDragOver ? 'drag-over' : ''}
-                                ${piece && piece.color === currentPlayer ? 'can-select' : ''}
-                            `}
-                            style={{
-                                left: PADDING + displayCol * CELL_SIZE,
-                                top: PADDING + displayRow * CELL_SIZE,
-                                width: CELL_SIZE,
-                                height: CELL_SIZE
-                            }}
-                            onClick={() => handleCellClick(row, col)}
-                            onPointerDown={(e) => handlePointerDown(e, row, col)}
-                            onPointerMove={handlePointerMove}
-                            onPointerUp={handlePointerUp}
-                            onPointerCancel={handlePointerCancel}
-                        >
-                            {piece && (
-                                <img
-                                    src={PIECE_IMAGES[piece.color][piece.type]}
-                                    alt={`${piece.color} ${piece.type}`}
-                                    className={`piece-img ${piece.color} ${isDragged ? 'dragged' : ''}`}
-                                    draggable={false}
-                                    style={isDragged ? {
-                                        transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.15) translateY(-20%)`
-                                    } : undefined}
-                                />
-                            )}
-                            {valid && !capture && (
-                                <div className="move-indicator" />
-                            )}
-                            {capture && (
-                                <div className="capture-indicator" />
-                            )}
-                        </div>
-                    );
-                })}
-            </div>
+                return (
+                    <div
+                        key={index}
+                        className={className}
+                        style={{
+                            left: border + displayCol * cellSize,
+                            top: border + displayRow * cellSize,
+                            width: cellSize,
+                            height: cellSize
+                        }}
+                        onClick={() => handleCellClick(row, col)}
+                        onPointerDown={(e) => handlePointerDown(e, row, col)}
+                        onPointerMove={handlePointerMove}
+                        onPointerUp={handlePointerUp}
+                        onPointerCancel={handlePointerCancel}
+                    >
+                        {piece && (
+                            <Piece
+                                color={piece.color}
+                                type={piece.type}
+                                className={`piece-img ${isDragged ? 'dragged' : ''}`}
+                                style={isDragged ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined}
+                            />
+                        )}
+                        {valid && !capture && <div className="move-indicator" />}
+                        {capture && <div className="capture-indicator" />}
+                    </div>
+                );
+            })}
         </div>
     );
 }

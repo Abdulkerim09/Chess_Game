@@ -1,0 +1,40 @@
+.modal {
+    text-align: center;
+    padding: calc(var(--px) * 10) calc(var(--px) * 14);
+}
+
+.modal-title {
+    font-size: calc(var(--px) * 20);
+    margin-bottom: calc(var(--px) * 4);
+}
+
+.modal-text {
+    color: var(--muted);
+    margin-bottom: calc(var(--px) * 9);
+}
+
+.modal-actions,
+.promotion-options {
+    display: flex;
+    justify-content: center;
+    gap: calc(var(--px) * 5);
+}
+
+.promotion-option {
+    min-width: calc(var(--px) * 34);
+}
+
+.podium {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    margin-bottom: calc(var(--px) * 8);
+    gap: calc(var(--px) * 6);
+}
+
+/* The beaten king lies on his side */
+.podium:not(.draw) .fallen {
+    transform: rotate(90deg);
+    transform-origin: 50% 75%;
+    margin-left: calc(var(--px) * 10);
+}

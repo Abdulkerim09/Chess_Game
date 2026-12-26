@@ -1,0 +1,63 @@
+.appearance {
+    width: min(100%, calc(var(--px) * 300));
+}
+
+.design-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: calc(var(--px) * 3);
+}
+
+.board-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: calc(var(--px) * 3);
+}
+
+.piece-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: calc(var(--px) * 3);
+}
+
+[data-layout='tall'] .design-grid,
+[data-layout='tall'] .piece-grid {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+[data-layout='tall'] .board-grid {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.appearance .choice {
+    padding: calc(var(--px) * 3) calc(var(--px) * 3) calc(var(--px) * 4);
+    min-width: 0;
+}
+
+.scene-thumb,
+.board-swatch {
+    width: 100%;
+    height: auto;
+    outline: var(--px) solid var(--ink);
+}
+
+.appearance .choice-name {
+    font-size: max(14px, calc(var(--px) * 7));
+    margin-top: calc(var(--px) * 1);
+}
+
+.piece-pair {
+    display: flex;
+}
+
+.toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: calc(var(--px) * 6);
+}
+
+.toggle .btn + .btn {
+    margin-left: calc(var(--px) * 3);
+}

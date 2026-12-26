@@ -1,112 +1,62 @@
 import { useGame } from '../context/GameContext';
-import { PIECE_IMAGES } from '../utils/chessLogic';
+import Icon from './Icon';
+import Piece from './Piece';
 import './StatusBar.css';
 
-export default function StatusBar({ onBackToMenu }) {
-    const {
-        currentPlayer,
-        gameStatus,
-        capturedPieces,
-        moveHistory,
-        isAI,
-        aiColor,
-        isAIThinking,
-        isTimed,
-        whiteTime,
-        blackTime,
-        formatTime
-    } = useGame();
+function PlayerCard({ color }) {
+    const { currentPlayer, capturedPieces, isAI, aiColor, isTimed, whiteTime, blackTime, formatTime, isGameOver } = useGame();
+    const time = color === 'white' ? whiteTime : blackTime;
+    const opponent = color === 'white' ? 'black' : 'white';
+    const colorName = color === 'white' ? 'Beyaz' : 'Siyah';
+    const name = !isAI ? colorName : color === aiColor ? 'Bilgisayar' : 'Sen';
+    const urgency = time < 30 ? 'critical' : time < 60 ? 'low' : '';
 
-    const getStatusText = () => {
-        if (isAIThinking) {
-            return '🤔 Bilgisayar düşünüyor...';
-        }
-        switch (gameStatus) {
-            case 'check':
-                return '⚠️ ŞAH!';
-            case 'checkmate':
-                return '👑 ŞAH MAT!';
-            case 'stalemate':
-                return '🤝 PAT - Berabere';
-            case 'timeout':
-                return '⏰ Süre Doldu!';
-            default:
-                if (isAI && currentPlayer === aiColor) {
-                    return '🤖 Bilgisayar Oynuyor';
-                }
-                return currentPlayer === 'white' ? '⚪ Beyaz Oynuyor' : '⚫ Siyah Oynuyor';
-        }
-    };
-
-    const renderCapturedPieces = (color) => {
-        const pieces = capturedPieces[color];
-
-        return (
-            <div className={`captured-pieces ${color}`}>
-                {pieces.map((type, i) => (
-                    <img
-                        key={i}
-                        src={PIECE_IMAGES[color][type]}
-                        alt={type}
-                        className="captured-piece-img"
-                    />
+    return (
+        <div className={`window player-card ${color} ${currentPlayer === color && !isGameOver ? 'active' : ''}`}>
+            <div className="player-head">
+                <Piece color={color} type="king" shape="short" />
+                <span className="player-name">{name}</span>
+            </div>
+            {isTimed && <div className={`timer ${urgency}`}>{formatTime(time)}</div>}
+            <div className="captured">
+                {capturedPieces[opponent].map((type, i) => (
+                    <Piece key={i} color={opponent} type={type} shape="short" />
                 ))}
             </div>
-        );
-    };
+        </div>
+    );
+}
 
-    const renderTimer = (color) => {
-        if (!isTimed) return null;
+export default function StatusBar({ onBackToMenu, onOpenAppearance }) {
+    const { currentPlayer, gameStatus, moveHistory, isAI, aiColor, isAIThinking, playerColor } = useGame();
+    const bottom = isAI ? playerColor : 'white';
+    const top = bottom === 'white' ? 'black' : 'white';
 
-        const time = color === 'white' ? whiteTime : blackTime;
-        const isLow = time < 60;
-        const isCritical = time < 30;
-
-        return (
-            <div className={`timer ${isLow ? 'low' : ''} ${isCritical ? 'critical' : ''}`}>
-                {formatTime(time)}
-            </div>
-        );
-    };
-
-    const getPlayerLabel = (color) => {
-        if (isAI) {
-            if (color === aiColor) {
-                return '🤖 Bilgisayar';
-            }
-            return '👤 Sen';
+    const getStatusText = () => {
+        switch (gameStatus) {
+            case 'checkmate': return 'Şah mat!';
+            case 'stalemate': return 'Pat, berabere';
+            case 'timeout': return 'Süre doldu!';
+            default:
         }
-        return color === 'white' ? 'Beyaz' : 'Siyah';
+        if (isAIThinking) return 'Düşünüyor';
+        if (gameStatus === 'check') return 'Şah!';
+        if (isAI) return currentPlayer === aiColor ? 'Bilgisayarda' : 'Sıra sende';
+        return currentPlayer === 'white' ? 'Sıra beyazda' : 'Sıra siyahta';
     };
 
     return (
-        <div className="status-bar">
-            <div className={`player-info ${currentPlayer === 'white' ? 'active' : ''}`}>
-                <div className="player-marker white-marker"></div>
-                <span>{getPlayerLabel('white')}</span>
-                {renderTimer('white')}
-                {renderCapturedPieces('black')}
+        <aside className="side-panel">
+            <PlayerCard color={top} />
+            <div className={`turn-sign ${gameStatus} ${isAIThinking ? 'thinking' : ''}`} role="status">
+                <span className="turn-text">{getStatusText()}</span>
+                <span className="move-count">Hamle {Math.floor(moveHistory.length / 2) + 1}</span>
             </div>
-
-            <div className="center-info">
-                <div className={`turn-indicator ${gameStatus} ${isAIThinking ? 'thinking' : ''}`}>
-                    {getStatusText()}
-                </div>
-                <div className="move-count">
-                    Hamle: {Math.floor(moveHistory.length / 2) + 1}
-                </div>
+            <PlayerCard color={bottom} />
+            <div className="panel-actions">
+                <button className="btn" onClick={onOpenAppearance}><Icon name="brush" />Görünüm</button>
+                <button className="btn" onClick={onBackToMenu}><Icon name="home" />Ana menü</button>
             </div>
-
-            <div className={`player-info ${currentPlayer === 'black' ? 'active' : ''}`}>
-                <div className="player-marker black-marker"></div>
-                <span>{getPlayerLabel('black')}</span>
-                {renderTimer('black')}
-                {renderCapturedPieces('white')}
-            </div>
-
-            <button className="leave-btn" onClick={onBackToMenu} title="Ana Menüye Dön">
-                ✕
-            </button>
-        </div>
+        </aside>
     );
 }
