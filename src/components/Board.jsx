@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { useGame } from '../context/GameContext';
 import { PIECE_IMAGES, BOARD_SIZE } from '../utils/chessLogic';
 import { BOARD_THEMES, PIECE_THEMES } from '../utils/theme';
@@ -5,6 +6,7 @@ import './Board.css';
 
 const CELL_SIZE = 64;
 const PADDING = 24;
+const DRAG_THRESHOLD = 5; // px before a press becomes a drag
 
 export default function Board() {
     const {
@@ -27,8 +29,63 @@ export default function Board() {
     // Determine if board should be flipped (when player is black in AI mode)
     const isFlipped = isAI && playerColor === 'black';
 
+    const boardRef = useRef(null);
+    const pressRef = useRef(null); // active press on an own piece
+    const suppressClickRef = useRef(false); // ignore the click that follows a drag
+    const [drag, setDrag] = useState(null); // { row, col, dx, dy, over }
+
     const handleCellClick = (row, col) => {
+        if (suppressClickRef.current) {
+            suppressClickRef.current = false;
+            return;
+        }
         selectPiece(row, col);
+    };
+
+    // Board square under the pointer, or null when outside the board
+    const getCellAt = (clientX, clientY) => {
+        const rect = boardRef.current.getBoundingClientRect();
+        const displayCol = Math.floor((clientX - rect.left - PADDING) / CELL_SIZE);
+        const displayRow = Math.floor((clientY - rect.top - PADDING) / CELL_SIZE);
+        if (displayRow < 0 || displayRow > 7 || displayCol < 0 || displayCol > 7) return null;
+        return getActualPosition(displayRow, displayCol);
+    };
+
+    const handlePointerDown = (e, row, col) => {
+        suppressClickRef.current = false;
+        if (e.button !== 0 || !e.isPrimary) return;
+        const piece = board[row][col];
+        if (!piece || piece.color !== currentPlayer) return;
+        if (!selectPiece(row, col)) return; // e.g. AI's turn or game over
+        e.currentTarget.setPointerCapture(e.pointerId);
+        pressRef.current = { row, col, x: e.clientX, y: e.clientY, dragging: false };
+    };
+
+    const handlePointerMove = (e) => {
+        const press = pressRef.current;
+        if (!press) return;
+        const dx = e.clientX - press.x;
+        const dy = e.clientY - press.y;
+        if (!press.dragging && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+        press.dragging = true;
+        setDrag({ row: press.row, col: press.col, dx, dy, over: getCellAt(e.clientX, e.clientY) });
+    };
+
+    const handlePointerUp = (e) => {
+        const press = pressRef.current;
+        pressRef.current = null;
+        if (!press?.dragging) return;
+        suppressClickRef.current = true;
+        setDrag(null);
+        const target = getCellAt(e.clientX, e.clientY);
+        if (target && isValidMove(target.row, target.col)) {
+            selectPiece(target.row, target.col);
+        }
+    };
+
+    const handlePointerCancel = () => {
+        pressRef.current = null;
+        setDrag(null);
     };
 
     const isSelected = (row, col) => {
@@ -67,7 +124,8 @@ export default function Board() {
     return (
         <div className="board-wrapper">
             <div
-                className={`board ${gameStatus === 'check' ? 'in-check' : ''}`}
+                ref={boardRef}
+                className={`board ${gameStatus === 'check' ? 'in-check' : ''} ${drag ? 'dragging' : ''}`}
                 style={{
                     width: boardSize,
                     height: boardSize,
@@ -116,6 +174,8 @@ export default function Board() {
                     const selected = isSelected(row, col);
                     const valid = isValidMove(row, col);
                     const capture = isCapture(row, col);
+                    const isDragged = drag?.row === row && drag?.col === col;
+                    const isDragOver = drag?.over?.row === row && drag?.over?.col === col;
 
                     return (
                         <div
@@ -126,6 +186,7 @@ export default function Board() {
                                 ${selected ? 'selected' : ''}
                                 ${valid ? 'valid-move' : ''}
                                 ${capture ? 'capture' : ''}
+                                ${isDragOver ? 'drag-over' : ''}
                                 ${piece && piece.color === currentPlayer ? 'can-select' : ''}
                             `}
                             style={{
@@ -135,12 +196,20 @@ export default function Board() {
                                 height: CELL_SIZE
                             }}
                             onClick={() => handleCellClick(row, col)}
+                            onPointerDown={(e) => handlePointerDown(e, row, col)}
+                            onPointerMove={handlePointerMove}
+                            onPointerUp={handlePointerUp}
+                            onPointerCancel={handlePointerCancel}
                         >
                             {piece && (
                                 <img
                                     src={PIECE_IMAGES[piece.color][piece.type]}
                                     alt={`${piece.color} ${piece.type}`}
-                                    className={`piece-img ${piece.color}`}
+                                    className={`piece-img ${piece.color} ${isDragged ? 'dragged' : ''}`}
+                                    draggable={false}
+                                    style={isDragged ? {
+                                        transform: `translate(${drag.dx}px, ${drag.dy}px) scale(1.15) translateY(-20%)`
+                                    } : undefined}
                                 />
                             )}
                             {valid && !capture && (

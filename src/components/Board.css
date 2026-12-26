@@ -100,7 +100,8 @@
     cursor: pointer;
 }
 
-.cell.valid-move:hover {
+.cell.valid-move:hover,
+.cell.valid-move.drag-over {
     background: radial-gradient(circle at center, rgba(127, 166, 80, 0.7) 0%, transparent 70%) !important;
 }
 
@@ -111,7 +112,8 @@
     height: 120%;
     object-fit: contain;
     transition: transform 0.15s ease;
-    cursor: inherit;
+    /* Görsel üstteki kareye taşıyor; fareyi görsel değil kare algılasın */
+    pointer-events: none;
     /* Pixel art rendering */
     image-rendering: pixelated;
     filter: var(--piece-filter-black);
@@ -127,15 +129,30 @@
     filter: var(--piece-filter-white);
 }
 
-.cell.can-select .piece-img:hover {
+.cell.can-select:hover .piece-img {
     /* Baz translateY(-20%) üzerine hover efekti ekliyoruz */
     transform: scale(1.15) translateY(-25%);
     filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.5));
     z-index: 10;
 }
 
-.cell.can-select .piece-img.white:hover {
+.cell.can-select:hover .piece-img.white {
     filter: var(--piece-filter-white) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+}
+
+/* Sürükle-bırak */
+.cell.can-select {
+    cursor: grab;
+    touch-action: none;
+}
+
+.board.dragging .cell {
+    cursor: grabbing;
+}
+
+.cell .piece-img.dragged {
+    transition: none;
+    z-index: 100;
 }
 
 /* Move indicators */
@@ -155,7 +172,8 @@
 }
 
 /* Valid move hover (boş kareye gelince) */
-.cell.valid-move:hover .move-indicator {
+.cell.valid-move:hover .move-indicator,
+.cell.valid-move.drag-over .move-indicator {
     background: rgba(100, 150, 60, 0.6);
     transform: scale(1.3);
 }
