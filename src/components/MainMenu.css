@@ -79,7 +79,6 @@
     opacity: 0.6;
 }
 
-.difficulty-grid,
 .time-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -88,11 +87,46 @@
 
 .color-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     gap: calc(var(--px) * 3);
 }
 
 .setup-actions {
     display: flex;
     justify-content: space-between;
+}
+
+.level-steps {
+    display: flex;
+    align-items: flex-end;
+    gap: calc(var(--px) * 2);
+}
+
+.btn.level-step {
+    flex: 1;
+    min-height: 0;
+    height: calc(var(--px) * (13 + var(--step) * 3));
+    padding: 0 0 calc(var(--px) * 3);
+    align-items: flex-end;
+}
+
+.level-name {
+    margin-top: calc(var(--px) * 4);
+}
+
+/* Left half white, right half black */
+.half-king {
+    display: grid;
+}
+
+.half-king .sprite {
+    grid-area: 1 / 1;
+}
+
+.half-king .sprite:first-child {
+    clip-path: inset(0 50% 0 0);
+}
+
+.half-king .sprite:last-child {
+    clip-path: inset(0 0 0 50%);
 }

@@ -4,18 +4,21 @@ import Piece from './Piece';
 import './StatusBar.css';
 
 function PlayerCard({ color }) {
-    const { currentPlayer, capturedPieces, isAI, aiColor, isTimed, whiteTime, blackTime, formatTime, isGameOver } = useGame();
+    const { currentPlayer, capturedPieces, isAI, aiColor, aiLevel, isTimed, whiteTime, blackTime, formatTime, isGameOver } = useGame();
     const time = color === 'white' ? whiteTime : blackTime;
     const opponent = color === 'white' ? 'black' : 'white';
     const colorName = color === 'white' ? 'Beyaz' : 'Siyah';
-    const name = !isAI ? colorName : color === aiColor ? 'Bilgisayar' : 'Sen';
+    const name = !isAI ? colorName : color === aiColor ? 'Stockfish' : 'Sen';
     const urgency = time < 30 ? 'critical' : time < 60 ? 'low' : '';
 
     return (
         <div className={`window player-card ${color} ${currentPlayer === color && !isGameOver ? 'active' : ''}`}>
             <div className="player-head">
                 <Piece color={color} type="king" shape="short" />
-                <span className="player-name">{name}</span>
+                <span>
+                    <span className="player-name">{name}</span>
+                    {isAI && color === aiColor && <span className="player-level">Seviye {aiLevel}</span>}
+                </span>
             </div>
             {isTimed && <div className={`timer ${urgency}`}>{formatTime(time)}</div>}
             <div className="captured">

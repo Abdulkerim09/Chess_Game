@@ -7,19 +7,26 @@ import {
     getCapturedPieces,
     PIECES
 } from '../utils/chessLogic';
+import { askStockfish } from '../utils/engine';
 import { getBestMove, isPromotionMove } from '../utils/chessAI';
 
 const GameContext = createContext(null);
 
+const MIN_THINKING_MS = 500; // an instant answer feels unnatural
+
+const resolveColor = choice => (choice === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : choice);
+
 export function GameProvider({ children, gameSettings = {} }) {
     const {
         isAI = false,
-        aiColor = 'black',
-        aiDifficulty = 'medium',
+        aiLevel = 1,
         isTimed = false,
         timePerPlayer = 600, // 10 minutes in seconds
-        playerColor = 'white'
+        colorChoice = 'white' // white, black or random
     } = gameSettings;
+
+    const [playerColor, setPlayerColor] = useState(() => resolveColor(colorChoice));
+    const aiColor = playerColor === 'white' ? 'black' : 'white';
 
     const initialBoard = createInitialBoard();
 
@@ -97,29 +104,25 @@ export function GameProvider({ children, gameSettings = {} }) {
 
         setIsAIThinking(true);
 
-        // Add a small delay to make AI feel more natural
-        const thinkingTime = aiDifficulty === 'easy' ? 300 : aiDifficulty === 'hard' ? 800 : 500;
+        let cancelled = false;
+        const pause = new Promise(resolve => setTimeout(resolve, MIN_THINKING_MS));
+        const search = askStockfish(board, aiColor, enPassantTarget, aiLevel).catch(error => {
+            console.error('Stockfish failed, using the built-in engine:', error);
+            return getBestMove(board, aiColor, enPassantTarget, 'medium');
+        });
 
-        const timeoutId = setTimeout(() => {
-            const aiMove = getBestMove(board, aiColor, enPassantTarget, aiDifficulty);
-
+        Promise.all([search, pause]).then(([aiMove]) => {
+            if (cancelled) return;
             if (aiMove) {
-                const piece = board[aiMove.fromRow][aiMove.fromCol];
-
-                // Check if it's a promotion move
-                if (isPromotionMove(board, aiMove.fromRow, aiMove.fromCol, aiMove.row)) {
-                    // AI always promotes to queen
-                    executeMove(aiMove.fromRow, aiMove.fromCol, aiMove.row, aiMove.col, aiMove, PIECES.QUEEN);
-                } else {
-                    executeMove(aiMove.fromRow, aiMove.fromCol, aiMove.row, aiMove.col, aiMove);
-                }
+                const { fromRow, fromCol, row, col, promotion } = aiMove;
+                const promotionType = isPromotionMove(board, fromRow, fromCol, row) ? promotion || PIECES.QUEEN : null;
+                executeMove(fromRow, fromCol, row, col, aiMove, promotionType);
             }
-
             setIsAIThinking(false);
-        }, thinkingTime);
+        });
 
-        return () => clearTimeout(timeoutId);
-    }, [isAI, currentPlayer, aiColor, gameStatus, board, enPassantTarget, aiDifficulty, pendingPromotion]);
+        return () => { cancelled = true; };
+    }, [isAI, currentPlayer, aiColor, gameStatus, board, enPassantTarget, aiLevel, pendingPromotion]);
 
     const selectPiece = useCallback((row, col) => {
         if (gameStatus === 'checkmate' || gameStatus === 'stalemate' || gameStatus === 'timeout') return;
@@ -250,6 +253,7 @@ export function GameProvider({ children, gameSettings = {} }) {
 
     const restartGame = useCallback(() => {
         const newBoard = createInitialBoard();
+        setPlayerColor(resolveColor(colorChoice));
         setBoard(newBoard);
         setCurrentPlayer('white');
         setSelectedPiece(null);
@@ -263,7 +267,7 @@ export function GameProvider({ children, gameSettings = {} }) {
         setIsAIThinking(false);
         setWhiteTime(timePerPlayer);
         setBlackTime(timePerPlayer);
-    }, [timePerPlayer]);
+    }, [timePerPlayer, colorChoice]);
 
     // Format time as MM:SS
     const formatTime = (seconds) => {
@@ -291,6 +295,7 @@ export function GameProvider({ children, gameSettings = {} }) {
         // AI
         isAI,
         aiColor,
+        aiLevel,
         isAIThinking,
         // Timer
         isTimed,

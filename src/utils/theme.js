@@ -46,16 +46,16 @@ export const DESIGNS = [
     }
 ];
 
-// light/dark: [base, highlight, shade]
+// light/dark: [base, highlight, shade]; mark: tint of the last move
 export const BOARD_THEMES = [
-    { id: 'stone', name: 'Taş', texture: 'stone', light: ['#c9cdc0', '#dfe3d2', '#a9afaa'], dark: ['#7b8597', '#8d98aa', '#666f82'], frame: ['#454d5f', '#6d7890', '#2f3546'], line: '#1f1f29', label: '#eaf0d8' },
-    { id: 'meadow', name: 'Çayır', texture: 'grass', light: ['#c5d68c', '#dbe7a6', '#a9bf72'], dark: ['#7aa65a', '#8fbb68', '#639049'], frame: ['#6b4a3a', '#94694c', '#49312b'], line: '#2a2420', label: '#f3f0cf' },
-    { id: 'walnut', name: 'Ceviz', texture: 'wood', light: ['#e2c58f', '#efd8a8', '#cba970'], dark: ['#a8694e', '#ba7b5c', '#8f543f'], frame: ['#5f3a35', '#8a5a4d', '#40272a'], line: '#241718', label: '#f5e8c0' },
-    { id: 'sandstone', name: 'Kumtaşı', texture: 'sand', light: ['#f3d999', '#fbe8b5', '#dfbd78'], dark: ['#cf8a55', '#de9e68', '#b57245'], frame: ['#84443f', '#b8674c', '#582d38'], line: '#2e1a2b', label: '#fcebc0' },
-    { id: 'ice', name: 'Buz', texture: 'ice', light: ['#d6e8f0', '#f4fbfd', '#b5cfdf'], dark: ['#7fa6c7', '#9dc0d9', '#668db1'], frame: ['#30446b', '#6785b0', '#1f2d4d'], line: '#10162b', label: '#eef6fb' },
-    { id: 'marble', name: 'Mermer', texture: 'marble', light: ['#ece8df', '#faf7ef', '#cfc9c2'], dark: ['#8a7f8c', '#9d92a0', '#736877'], frame: ['#413a42', '#6b606d', '#2a252d'], line: '#1a171d', label: '#ece8df' },
-    { id: 'lcd', name: 'LCD', texture: 'lcd', light: ['#c9dc7a', '#c9dc7a', '#b4cb62'], dark: ['#9dba4c', '#9dba4c', '#86a63a'], frame: ['#3a5f2c', '#86a63a', '#16301f'], line: '#16301f', label: '#c9dc7a' },
-    { id: 'plain', name: 'Sade', texture: 'plain', light: ['#eaf0d8', '#eaf0d8', '#eaf0d8'], dark: ['#7c89a0', '#7c89a0', '#7c89a0'], frame: ['#596070', '#96a2b3', '#413a42'], line: '#1f1f29', label: '#eaf0d8' }
+    { id: 'stone', name: 'Taş', texture: 'stone', mark: '#e8b04a', light: ['#c9cdc0', '#dfe3d2', '#a9afaa'], dark: ['#7b8597', '#8d98aa', '#666f82'], frame: ['#454d5f', '#6d7890', '#2f3546'], line: '#1f1f29', label: '#eaf0d8' },
+    { id: 'meadow', name: 'Çayır', texture: 'grass', mark: '#f0dc4f', light: ['#c5d68c', '#dbe7a6', '#a9bf72'], dark: ['#7aa65a', '#8fbb68', '#639049'], frame: ['#6b4a3a', '#94694c', '#49312b'], line: '#2a2420', label: '#f3f0cf' },
+    { id: 'walnut', name: 'Ceviz', texture: 'wood', mark: '#a4b832', light: ['#e2c58f', '#efd8a8', '#cba970'], dark: ['#a8694e', '#ba7b5c', '#8f543f'], frame: ['#5f3a35', '#8a5a4d', '#40272a'], line: '#241718', label: '#f5e8c0' },
+    { id: 'sandstone', name: 'Kumtaşı', texture: 'sand', mark: '#f8d23c', light: ['#f3d999', '#fbe8b5', '#dfbd78'], dark: ['#cf8a55', '#de9e68', '#b57245'], frame: ['#84443f', '#b8674c', '#582d38'], line: '#2e1a2b', label: '#fcebc0' },
+    { id: 'ice', name: 'Buz', texture: 'ice', mark: '#2fbf9c', light: ['#d6e8f0', '#f4fbfd', '#b5cfdf'], dark: ['#7fa6c7', '#9dc0d9', '#668db1'], frame: ['#30446b', '#6785b0', '#1f2d4d'], line: '#10162b', label: '#eef6fb' },
+    { id: 'marble', name: 'Mermer', texture: 'marble', mark: '#d9a441', light: ['#ece8df', '#faf7ef', '#cfc9c2'], dark: ['#8a7f8c', '#9d92a0', '#736877'], frame: ['#413a42', '#6b606d', '#2a252d'], line: '#1a171d', label: '#ece8df' },
+    { id: 'lcd', name: 'LCD', texture: 'lcd', mark: '#3a5f2c', light: ['#c9dc7a', '#c9dc7a', '#b4cb62'], dark: ['#9dba4c', '#9dba4c', '#86a63a'], frame: ['#3a5f2c', '#86a63a', '#16301f'], line: '#16301f', label: '#c9dc7a' },
+    { id: 'plain', name: 'Sade', texture: 'plain', mark: '#e8b04a', light: ['#eaf0d8', '#eaf0d8', '#eaf0d8'], dark: ['#7c89a0', '#7c89a0', '#7c89a0'], frame: ['#596070', '#96a2b3', '#413a42'], line: '#1f1f29', label: '#eaf0d8' }
 ];
 
 // Colours replacing the original sprite tones: [shade, base, light]

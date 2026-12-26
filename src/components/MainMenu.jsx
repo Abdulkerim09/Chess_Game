@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { PIECES } from '../utils/chessLogic';
+import { LEVELS } from '../utils/engine';
 import AppearancePanel from './AppearancePanel';
 import Icon from './Icon';
 import Piece from './Piece';
 import './MainMenu.css';
 
-const DIFFICULTY_OPTIONS = [
-    { id: 'easy', name: 'Kolay', piece: PIECES.PAWN, desc: 'Yeni başlayanlara' },
-    { id: 'medium', name: 'Orta', piece: PIECES.KNIGHT, desc: 'Dengeli rakip' },
-    { id: 'hard', name: 'Zor', piece: PIECES.QUEEN, desc: 'Tecrübelilere' }
+const COLOR_OPTIONS = [
+    { id: 'white', name: 'Beyaz', desc: 'Sen başlarsın' },
+    { id: 'random', name: 'Rastgele', desc: 'Kura çekilir' },
+    { id: 'black', name: 'Siyah', desc: 'Rakip başlar' }
 ];
 
 const TIME_OPTIONS = [
@@ -47,11 +48,35 @@ function TimePicker({ value, onChange }) {
     );
 }
 
+// Eight steps; every step up to the chosen one is lit
+function LevelPicker({ value, onChange }) {
+    return (
+        <section>
+            <h3>Stockfish seviyesi</h3>
+            <div className="level-steps">
+                {LEVELS.map(({ id, name }) => (
+                    <button
+                        key={id}
+                        className={`btn level-step ${id <= value ? 'selected' : ''}`}
+                        style={{ '--step': id }}
+                        aria-pressed={id === value}
+                        aria-label={`Seviye ${id}, ${name}`}
+                        onClick={() => onChange(id)}
+                    >
+                        {id}
+                    </button>
+                ))}
+            </div>
+            <p className="level-name">Seviye {value}: {LEVELS[value - 1].name}</p>
+        </section>
+    );
+}
+
 export default function MainMenu({ onStartGame }) {
     const [view, setView] = useState('main'); // main, ai-setup, local-setup, settings
-    const [difficulty, setDifficulty] = useState('medium');
+    const [level, setLevel] = useState(1);
     const [timeControl, setTimeControl] = useState('untimed');
-    const [playerColor, setPlayerColor] = useState('white');
+    const [colorChoice, setColorChoice] = useState('white');
 
     const goBack = () => setView('main');
 
@@ -68,11 +93,7 @@ export default function MainMenu({ onStartGame }) {
             isAI,
             isTimed: seconds > 0,
             timePerPlayer: seconds,
-            ...(isAI && {
-                aiColor: playerColor === 'white' ? 'black' : 'white',
-                aiDifficulty: difficulty,
-                playerColor
-            })
+            ...(isAI && { aiLevel: level, colorChoice })
         });
     };
 
@@ -101,7 +122,7 @@ export default function MainMenu({ onStartGame }) {
                         <button className="menu-item" onClick={() => setView('ai-setup')}>
                             <Icon name="computer" />
                             <span className="menu-item-name">Bilgisayara karşı</span>
-                            <span className="menu-item-hint">3 zorluk</span>
+                            <span className="menu-item-hint">8 seviye</span>
                         </button>
                         <button className="menu-item" onClick={() => setView('local-setup')}>
                             <Icon name="duo" />
@@ -124,28 +145,20 @@ export default function MainMenu({ onStartGame }) {
                 {view === 'ai-setup' && (
                     <>
                         <h2 className="window-title">Bilgisayara karşı</h2>
-                        <section>
-                            <h3>Zorluk</h3>
-                            <div className="difficulty-grid">
-                                {DIFFICULTY_OPTIONS.map(opt => (
-                                    <button key={opt.id} className={`choice ${difficulty === opt.id ? 'selected' : ''}`} aria-pressed={difficulty === opt.id} onClick={() => setDifficulty(opt.id)}>
-                                        <Piece color="black" type={opt.piece} shape="short" />
-                                        <span className="choice-name">{opt.name}</span>
-                                        <span className="choice-desc">{opt.desc}</span>
-                                    </button>
-                                ))}
-                            </div>
-                        </section>
+                        <LevelPicker value={level} onChange={setLevel} />
                         <section>
                             <h3>Rengin</h3>
                             <div className="color-grid">
-                                {[['white', 'Beyaz', 'İlk hamle sende'], ['black', 'Siyah', 'Bilgisayar başlar']].map(([id, name, hint]) => (
-                                    <button key={id} className={`choice row color-btn ${id} ${playerColor === id ? 'selected' : ''}`} aria-pressed={playerColor === id} onClick={() => setPlayerColor(id)}>
-                                        <Piece color={id} type={PIECES.KING} shape="short" />
-                                        <span>
-                                            <span className="choice-name">{name}</span>
-                                            <span className="choice-desc">{hint}</span>
-                                        </span>
+                                {COLOR_OPTIONS.map(opt => (
+                                    <button key={opt.id} className={`choice ${colorChoice === opt.id ? 'selected' : ''}`} aria-pressed={colorChoice === opt.id} onClick={() => setColorChoice(opt.id)}>
+                                        {opt.id === 'random' ? (
+                                            <span className="half-king">
+                                                <Piece color="white" type={PIECES.KING} shape="short" />
+                                                <Piece color="black" type={PIECES.KING} shape="short" />
+                                            </span>
+                                        ) : <Piece color={opt.id} type={PIECES.KING} shape="short" />}
+                                        <span className="choice-name">{opt.name}</span>
+                                        <span className="choice-desc">{opt.desc}</span>
                                     </button>
                                 ))}
                             </div>

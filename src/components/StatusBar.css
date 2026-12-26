@@ -19,6 +19,16 @@
     gap: calc(var(--px) * 4);
 }
 
+.player-name,
+.player-level {
+    display: block;
+}
+
+.player-level {
+    color: var(--muted);
+    margin-top: var(--px);
+}
+
 .player-name {
     font-size: calc(var(--px) * 10);
 }

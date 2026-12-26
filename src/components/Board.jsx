@@ -18,6 +18,7 @@ export default function Board() {
         gameStatus,
         currentPlayer,
         playerColor,
+        moveHistory,
         isAI,
         aiColor,
         isGameOver
@@ -112,6 +113,9 @@ export default function Board() {
         return { row: displayRow, col: displayCol };
     };
 
+    const boardTheme = findById(BOARD_THEMES, settings.board);
+    const lastMove = moveHistory[moveHistory.length - 1];
+
     // King of the side that is in check or mated
     const threatened = gameStatus === 'check' ? currentPlayer
         : gameStatus === 'checkmate' ? (currentPlayer === 'white' ? 'black' : 'white') : null;
@@ -123,7 +127,8 @@ export default function Board() {
             style={{
                 width: BOARD_W * px,
                 height: BOARD_H * px,
-                backgroundImage: `url(${getBoardImage(findById(BOARD_THEMES, settings.board), isFlipped)})`
+                backgroundImage: `url(${getBoardImage(boardTheme, isFlipped)})`,
+                '--mark': boardTheme.mark
             }}
         >
             {Array.from({ length: 64 }).map((_, index) => {
@@ -140,6 +145,8 @@ export default function Board() {
                 const isDragOver = drag?.over?.row === row && drag?.over?.col === col;
                 const className = [
                     'cell',
+                    lastMove?.from.row === row && lastMove.from.col === col && 'last-from',
+                    lastMove?.to.row === row && lastMove.to.col === col && 'last-to',
                     isSelected(row, col) && 'selected',
                     valid && 'valid-move',
                     capture && 'capture',
