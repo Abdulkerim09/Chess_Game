@@ -53,7 +53,7 @@
     padding: calc(var(--px) * 5) calc(var(--px) * 6);
     background: none;
     text-align: left;
-    font-size: calc(var(--px) * 10);
+    font-size: max(18px, calc(var(--px) * 10));
 }
 
 .menu-item-hint {

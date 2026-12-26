@@ -2,6 +2,8 @@ import { useState, useCallback } from 'react';
 import Scene from './components/Scene';
 import AppearancePanel from './components/AppearancePanel';
 import { GameProvider } from './context/GameContext';
+import LanGame from './components/LanGame';
+import { loadSession, saveSession } from './utils/lan';
 import MainMenu from './components/MainMenu';
 import Board from './components/Board';
 import StatusBar from './components/StatusBar';
@@ -38,7 +40,8 @@ function Game({ onBackToMenu }) {
 }
 
 function App() {
-    const [gameMode, setGameMode] = useState('menu'); // menu, playing
+    const [session, setSession] = useState(loadSession); // room of a network game
+    const [gameMode, setGameMode] = useState(session ? 'lan' : 'menu'); // menu, playing, lan
     const [gameSettings, setGameSettings] = useState({});
 
     const handleStartGame = useCallback((settings) => {
@@ -46,7 +49,15 @@ function App() {
         setGameMode('playing');
     }, []);
 
+    const handleSession = useCallback((newSession) => {
+        saveSession(newSession);
+        setSession(newSession);
+        setGameMode('lan');
+    }, []);
+
     const handleBackToMenu = useCallback(() => {
+        saveSession(null);
+        setSession(null);
         setGameMode('menu');
         setGameSettings({});
     }, []);
@@ -55,7 +66,13 @@ function App() {
         <div className="game-container">
             <Scene />
             {gameMode === 'menu' && (
-                <MainMenu onStartGame={handleStartGame} />
+                <MainMenu onStartGame={handleStartGame} onSession={handleSession} />
+            )}
+
+            {gameMode === 'lan' && (
+                <LanGame session={session} onLeave={handleBackToMenu}>
+                    {leave => <Game onBackToMenu={leave} />}
+                </LanGame>
             )}
 
             {gameMode === 'playing' && (

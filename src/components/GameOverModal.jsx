@@ -4,16 +4,28 @@ import Piece from './Piece';
 import './Modals.css';
 
 export default function GameOverModal({ onBackToMenu }) {
-    const { isGameOver, winner, gameStatus, restartGame, isAI, aiColor } = useGame();
+    const { isGameOver, winner, gameStatus, restartGame, hasOpponent, network, playerColor, opponentColor } = useGame();
 
     if (!isGameOver) return null;
 
-    const isDraw = gameStatus === 'stalemate';
+    const isDraw = winner === 'draw';
     const title = isDraw ? 'Berabere'
-        : isAI ? (winner === aiColor ? 'Kaybettin' : 'Kazandın!')
+        : hasOpponent ? (winner === opponentColor ? 'Kaybettin' : 'Kazandın!')
             : winner === 'white' ? 'Beyaz kazandı!' : 'Siyah kazandı!';
-    const reason = isDraw ? 'Pat: oynanacak hamle kalmadı'
-        : gameStatus === 'timeout' ? 'Süre doldu' : 'Şah mat';
+    const reason = {
+        stalemate: 'Pat: oynanacak hamle kalmadı',
+        draw: 'Anlaşmayla beraberlik',
+        timeout: 'Süre doldu',
+        resign: winner === opponentColor ? 'Pes ettin' : 'Rakip pes etti',
+        left: 'Rakip oyundan ayrıldı'
+    }[gameStatus] || 'Şah mat';
+
+    const room = network?.state;
+    const asked = room?.rematch.includes(playerColor);
+    const roomNote = !room ? null
+        : room.left ? 'Rakip odadan ayrıldı.'
+            : asked ? 'Rakibin cevabı bekleniyor.'
+                : room.rematch.length ? 'Rakip rövanş istiyor!' : null;
     const loser = winner === 'white' ? 'black' : 'white';
 
     return (
@@ -25,9 +37,12 @@ export default function GameOverModal({ onBackToMenu }) {
                 </div>
                 <h2 className="modal-title">{title}</h2>
                 <p className="modal-text">{reason}</p>
+                {roomNote && <p className="modal-text" role="status">{roomNote}</p>}
                 <div className="modal-actions">
                     <button className="btn" onClick={onBackToMenu}><Icon name="home" />Ana menü</button>
-                    <button className="btn primary" onClick={restartGame}><Icon name="play" />Tekrar oyna</button>
+                    {room
+                        ? <button className="btn primary" disabled={asked || Boolean(room.left)} onClick={() => network.act('rematch')}><Icon name="play" />Rövanş</button>
+                        : <button className="btn primary" onClick={restartGame}><Icon name="play" />Tekrar oyna</button>}
                 </div>
             </div>
         </div>

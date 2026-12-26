@@ -4,22 +4,9 @@ import { LEVELS } from '../utils/engine';
 import AppearancePanel from './AppearancePanel';
 import Icon from './Icon';
 import Piece from './Piece';
+import LanLobby from './LanLobby';
+import { ColorPicker, TIME_OPTIONS, TimePicker } from './SetupPickers';
 import './MainMenu.css';
-
-const COLOR_OPTIONS = [
-    { id: 'white', name: 'Beyaz', desc: 'Sen başlarsın' },
-    { id: 'random', name: 'Rastgele', desc: 'Kura çekilir' },
-    { id: 'black', name: 'Siyah', desc: 'Rakip başlar' }
-];
-
-const TIME_OPTIONS = [
-    { id: 'untimed', name: 'Süresiz', seconds: 0 },
-    { id: 'bullet1', name: '1 dk', seconds: 60 },
-    { id: 'bullet3', name: '3 dk', seconds: 180 },
-    { id: 'blitz5', name: '5 dk', seconds: 300 },
-    { id: 'rapid10', name: '10 dk', seconds: 600 },
-    { id: 'classical30', name: '30 dk', seconds: 1800 }
-];
 
 const LINEUP = [PIECES.PAWN, PIECES.KNIGHT, PIECES.BISHOP, PIECES.ROOK, PIECES.QUEEN, PIECES.KING];
 
@@ -31,21 +18,6 @@ function handleMenuKeys(e) {
     const items = [...e.currentTarget.querySelectorAll('button:not(:disabled)')];
     const index = items.indexOf(document.activeElement);
     items[(index + step + items.length) % items.length].focus();
-}
-
-function TimePicker({ value, onChange }) {
-    return (
-        <section>
-            <h3>Süre</h3>
-            <div className="time-grid">
-                {TIME_OPTIONS.map(opt => (
-                    <button key={opt.id} className={`btn small ${value === opt.id ? 'selected' : ''}`} aria-pressed={value === opt.id} onClick={() => onChange(opt.id)}>
-                        {opt.name}
-                    </button>
-                ))}
-            </div>
-        </section>
-    );
 }
 
 // Eight steps; every step up to the chosen one is lit
@@ -72,8 +44,8 @@ function LevelPicker({ value, onChange }) {
     );
 }
 
-export default function MainMenu({ onStartGame }) {
-    const [view, setView] = useState('main'); // main, ai-setup, local-setup, settings
+export default function MainMenu({ onStartGame, onSession }) {
+    const [view, setView] = useState('main'); // main, ai-setup, local-setup, lan, settings
     const [level, setLevel] = useState(1);
     const [timeControl, setTimeControl] = useState('untimed');
     const [colorChoice, setColorChoice] = useState('white');
@@ -127,12 +99,12 @@ export default function MainMenu({ onStartGame }) {
                         <button className="menu-item" onClick={() => setView('local-setup')}>
                             <Icon name="duo" />
                             <span className="menu-item-name">Yerel oyun</span>
-                            <span className="menu-item-hint">2 oyuncu</span>
+                            <span className="menu-item-hint">2 oyuncu, tek ekran</span>
                         </button>
-                        <button className="menu-item" disabled>
+                        <button className="menu-item" onClick={() => setView('lan')}>
                             <Icon name="globe" />
                             <span className="menu-item-name">Çevrimiçi</span>
-                            <span className="menu-item-hint">Yakında</span>
+                            <span className="menu-item-hint">Aynı ağda</span>
                         </button>
                         <button className="menu-item" onClick={() => setView('settings')}>
                             <Icon name="brush" />
@@ -146,27 +118,13 @@ export default function MainMenu({ onStartGame }) {
                     <>
                         <h2 className="window-title">Bilgisayara karşı</h2>
                         <LevelPicker value={level} onChange={setLevel} />
-                        <section>
-                            <h3>Rengin</h3>
-                            <div className="color-grid">
-                                {COLOR_OPTIONS.map(opt => (
-                                    <button key={opt.id} className={`choice ${colorChoice === opt.id ? 'selected' : ''}`} aria-pressed={colorChoice === opt.id} onClick={() => setColorChoice(opt.id)}>
-                                        {opt.id === 'random' ? (
-                                            <span className="half-king">
-                                                <Piece color="white" type={PIECES.KING} shape="short" />
-                                                <Piece color="black" type={PIECES.KING} shape="short" />
-                                            </span>
-                                        ) : <Piece color={opt.id} type={PIECES.KING} shape="short" />}
-                                        <span className="choice-name">{opt.name}</span>
-                                        <span className="choice-desc">{opt.desc}</span>
-                                    </button>
-                                ))}
-                            </div>
-                        </section>
+                        <ColorPicker value={colorChoice} onChange={setColorChoice} />
                         <TimePicker value={timeControl} onChange={setTimeControl} />
                         {actions(true)}
                     </>
                 )}
+
+                {view === 'lan' && <LanLobby onBack={goBack} onSession={onSession} />}
 
                 {view === 'local-setup' && (
                     <>

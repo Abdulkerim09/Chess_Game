@@ -7,7 +7,8 @@ import {
     getCapturedPieces,
     PIECES
 } from '../utils/chessLogic';
-import { askStockfish } from '../utils/engine';
+import { askStockfish, fromUci, toUci } from '../utils/engine';
+import { useRemoteClocks } from '../utils/lan';
 import { getBestMove, isPromotionMove } from '../utils/chessAI';
 
 const GameContext = createContext(null);
@@ -16,7 +17,8 @@ const MIN_THINKING_MS = 500; // an instant answer feels unnatural
 
 const resolveColor = choice => (choice === 'random' ? (Math.random() < 0.5 ? 'white' : 'black') : choice);
 
-export function GameProvider({ children, gameSettings = {} }) {
+// network: the room from useRoom() when the opponent plays on another computer
+export function GameProvider({ children, gameSettings = {}, network = null }) {
     const {
         isAI = false,
         aiLevel = 1,
@@ -26,7 +28,11 @@ export function GameProvider({ children, gameSettings = {} }) {
     } = gameSettings;
 
     const [playerColor, setPlayerColor] = useState(() => resolveColor(colorChoice));
-    const aiColor = playerColor === 'white' ? 'black' : 'white';
+    const opponentColor = playerColor === 'white' ? 'black' : 'white';
+
+    const hasOpponent = isAI || Boolean(network);
+    const remote = network?.state;
+    const remoteClocks = useRemoteClocks(remote);
 
     const initialBoard = createInitialBoard();
 
@@ -56,7 +62,7 @@ export function GameProvider({ children, gameSettings = {} }) {
 
     // Timer effect
     useEffect(() => {
-        if (!isTimed || !isGameActive || pendingPromotion || isAIThinking) {
+        if (network || !isTimed || !isGameActive || pendingPromotion || isAIThinking) {
             if (timerRef.current) {
                 clearInterval(timerRef.current);
                 timerRef.current = null;
@@ -98,7 +104,7 @@ export function GameProvider({ children, gameSettings = {} }) {
     // AI move effect
     useEffect(() => {
         // AI can move when game is playing or in check (but not checkmate/stalemate/timeout)
-        if (!isAI || currentPlayer !== aiColor || !isGameActive || pendingPromotion) {
+        if (!isAI || currentPlayer !== opponentColor || !isGameActive || pendingPromotion) {
             return;
         }
 
@@ -106,9 +112,9 @@ export function GameProvider({ children, gameSettings = {} }) {
 
         let cancelled = false;
         const pause = new Promise(resolve => setTimeout(resolve, MIN_THINKING_MS));
-        const search = askStockfish(board, aiColor, enPassantTarget, aiLevel).catch(error => {
+        const search = askStockfish(board, opponentColor, enPassantTarget, aiLevel).catch(error => {
             console.error('Stockfish failed, using the built-in engine:', error);
-            return getBestMove(board, aiColor, enPassantTarget, 'medium');
+            return getBestMove(board, opponentColor, enPassantTarget, 'medium');
         });
 
         Promise.all([search, pause]).then(([aiMove]) => {
@@ -122,12 +128,31 @@ export function GameProvider({ children, gameSettings = {} }) {
         });
 
         return () => { cancelled = true; };
-    }, [isAI, currentPlayer, aiColor, gameStatus, board, enPassantTarget, aiLevel, pendingPromotion]);
+    }, [isAI, currentPlayer, opponentColor, gameStatus, board, enPassantTarget, aiLevel, pendingPromotion]);
+
+    // Play the moves that arrived from the room, one per render
+    useEffect(() => {
+        const uci = remote?.moves[moveHistory.length];
+        if (!uci) return;
+        const move = fromUci(uci, board, enPassantTarget);
+        if (move) executeMove(move.fromRow, move.fromCol, move.row, move.col, move, move.promotion);
+        else console.error('Illegal move from the room:', uci);
+    }, [remote?.moves, moveHistory, board, enPassantTarget]);
+
+    // The room decides when a game is over (time, resignation, agreed draw...)
+    useEffect(() => {
+        if (remote?.status !== 'over' || moveHistory.length < remote.moves.length) return;
+        setGameStatus(remote.result.reason);
+        setWinner(remote.result.winner || 'draw');
+        setPendingPromotion(null);
+        setSelectedPiece(null);
+        setValidMoves([]);
+    }, [remote, moveHistory]);
 
     const selectPiece = useCallback((row, col) => {
-        if (gameStatus === 'checkmate' || gameStatus === 'stalemate' || gameStatus === 'timeout') return;
+        if (gameStatus !== 'playing' && gameStatus !== 'check') return;
         if (pendingPromotion) return;
-        if (isAI && currentPlayer === aiColor) return; // Can't move during AI's turn
+        if (hasOpponent && currentPlayer === opponentColor) return; // Not our turn
 
         const piece = board[row][col];
 
@@ -152,7 +177,7 @@ export function GameProvider({ children, gameSettings = {} }) {
         setSelectedPiece(null);
         setValidMoves([]);
         return false;
-    }, [board, currentPlayer, selectedPiece, validMoves, gameStatus, enPassantTarget, pendingPromotion, isAI, aiColor]);
+    }, [board, currentPlayer, selectedPiece, validMoves, gameStatus, enPassantTarget, pendingPromotion, hasOpponent, opponentColor, network, moveHistory]);
 
     const movePiece = useCallback((toRow, toCol, move = {}) => {
         if (!selectedPiece) return false;
@@ -179,7 +204,7 @@ export function GameProvider({ children, gameSettings = {} }) {
         // Execute the move
         executeMove(fromRow, fromCol, toRow, toCol, move);
         return true;
-    }, [board, selectedPiece, currentPlayer]);
+    }, [board, selectedPiece, currentPlayer, network, moveHistory]);
 
     const executeMove = useCallback((fromRow, fromCol, toRow, toCol, move = {}, promotionType = null) => {
         const piece = board[fromRow][fromCol];
@@ -220,6 +245,16 @@ export function GameProvider({ children, gameSettings = {} }) {
         const status = getGameStatus(newBoard, nextPlayer, newEnPassantTarget);
         setGameStatus(status);
 
+        // Our own new move goes to the room; replayed ones are already there
+        if (network && moveHistory.length >= remote.moves.length) {
+            network.sendMove({
+                game: remote.game,
+                ply: moveHistory.length,
+                uci: toUci(fromRow, fromCol, toRow, toCol, promotionType),
+                over: status === 'checkmate' || status === 'stalemate' ? status : null
+            });
+        }
+
         if (status === 'checkmate') {
             setWinner(currentPlayer);
         } else if (status === 'stalemate') {
@@ -231,7 +266,7 @@ export function GameProvider({ children, gameSettings = {} }) {
         // Clear selection
         setSelectedPiece(null);
         setValidMoves([]);
-    }, [board, currentPlayer, initialBoard]);
+    }, [board, currentPlayer, initialBoard, network, remote, moveHistory]);
 
     const handlePromotion = useCallback((pieceType) => {
         if (!pendingPromotion) return;
@@ -287,20 +322,22 @@ export function GameProvider({ children, gameSettings = {} }) {
         moveHistory,
         selectPiece,
         restartGame,
-        isGameOver: gameStatus === 'checkmate' || gameStatus === 'stalemate' || gameStatus === 'timeout',
+        isGameOver: !isGameActive,
         // Promotion
         pendingPromotion,
         handlePromotion,
         cancelPromotion,
         // AI
         isAI,
-        aiColor,
+        hasOpponent,
+        network,
+        opponentColor,
         aiLevel,
         isAIThinking,
         // Timer
         isTimed,
-        whiteTime,
-        blackTime,
+        whiteTime: network ? remoteClocks.white : whiteTime,
+        blackTime: network ? remoteClocks.black : blackTime,
         formatTime,
         // Player color (for board orientation)
         playerColor

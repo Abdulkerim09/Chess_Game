@@ -19,8 +19,8 @@ export default function Board() {
         currentPlayer,
         playerColor,
         moveHistory,
-        isAI,
-        aiColor,
+        hasOpponent,
+        opponentColor,
         isGameOver
     } = useGame();
 
@@ -28,8 +28,8 @@ export default function Board() {
     const cellSize = CELL * px;
     const border = BORDER * px;
 
-    // Determine if board should be flipped (when player is black in AI mode)
-    const isFlipped = isAI && playerColor === 'black';
+    // Determine if board should be flipped (when we play black against an opponent)
+    const isFlipped = hasOpponent && playerColor === 'black';
 
     const boardRef = useRef(null);
     const pressRef = useRef(null); // active press on an own piece
@@ -152,7 +152,7 @@ export default function Board() {
                     capture && 'capture',
                     isDragOver && 'drag-over',
                     piece?.type === PIECES.KING && piece.color === threatened && 'in-check',
-                    piece?.color === currentPlayer && !isGameOver && !(isAI && currentPlayer === aiColor) && 'can-select'
+                    piece?.color === currentPlayer && !isGameOver && !(hasOpponent && currentPlayer === opponentColor) && 'can-select'
                 ].filter(Boolean).join(' ');
 
                 return (

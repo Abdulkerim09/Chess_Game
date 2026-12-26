@@ -43,6 +43,9 @@ export function toFen(board, color, enPassantTarget) {
     ].join(' ');
 }
 
+export const toUci = (fromRow, fromCol, toRow, toCol, promotion) =>
+    square(fromRow, fromCol) + square(toRow, toCol) + (promotion ? LETTERS[promotion] : '');
+
 // "e7e8q" -> move object as produced by getValidMoves, or null if illegal
 export function fromUci(uci, board, enPassantTarget) {
     if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci || '')) return null;

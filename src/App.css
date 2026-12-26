@@ -94,7 +94,7 @@ canvas,
 }
 
 .window-title {
-    font-size: calc(var(--px) * 12);
+    font-size: max(20px, calc(var(--px) * 12));
     margin-bottom: calc(var(--px) * 6);
 }
 

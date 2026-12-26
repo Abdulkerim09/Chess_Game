@@ -30,7 +30,7 @@
 }
 
 .player-name {
-    font-size: calc(var(--px) * 10);
+    font-size: max(17px, calc(var(--px) * 10));
 }
 
 /* The side to move gets a lit frame */
@@ -81,7 +81,7 @@
 }
 
 .turn-text {
-    font-size: calc(var(--px) * 9);
+    font-size: max(17px, calc(var(--px) * 9));
 }
 
 .turn-sign .move-count {
