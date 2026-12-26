@@ -13,6 +13,8 @@ import mimetypes
 import random
 import secrets
 import socket
+import socketserver
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -28,6 +30,10 @@ MAX_ROOMS = 20
 MAX_BODY = 4096
 OTHER = {"white": "black", "black": "white"}
 
+# Set explicitly: on Windows the registry can hold wrong types
+mimetypes.add_type("text/html", ".html")
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("image/png", ".png")
 mimetypes.add_type("font/woff2", ".woff2")
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("application/wasm", ".wasm")
@@ -276,6 +282,15 @@ def own_address():
             return "127.0.0.1"
 
 
+class HttpServer(ThreadingHTTPServer):
+    # On Windows this option would let two programs share the port
+    allow_reuse_address = sys.platform != "win32"
+
+    def server_bind(self):
+        # HTTPServer also looks up the host name, which can block for seconds
+        socketserver.TCPServer.server_bind(self)
+
+
 class Server:
     """Serves the game and its rooms, and announces the open ones."""
 
@@ -286,7 +301,7 @@ class Server:
         handler = type("Handler", (Handler,), {"server_ref": self})
         for candidate in range(port, port + 10):
             try:
-                self.http = ThreadingHTTPServer(("", candidate), handler)
+                self.http = HttpServer(("", candidate), handler)
                 break
             except OSError:
                 if candidate == port + 9:

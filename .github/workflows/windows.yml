@@ -1,0 +1,43 @@
+name: Windows
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: npm ci
+      - run: npm run build
+      - run: pip install pyinstaller pillow PySide6
+      - run: python -m unittest discover -s desktop
+      - name: Package
+        run: >
+          pyinstaller --noconfirm --windowed --name Satranc
+          --icon desktop/satranc.png
+          --add-data "dist;www"
+          --add-data "desktop/satranc.png;."
+          --distpath release --workpath build/pyinstaller
+          desktop/satranc.py
+      - name: Smoke test
+        run: node desktop/smoke-test.mjs release/Satranc/Satranc.exe screenshot.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot
+          path: screenshot.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Satranc-Windows
+          path: release

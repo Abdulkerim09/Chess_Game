@@ -25,7 +25,8 @@ from PySide6.QtWidgets import QApplication
 
 import lan
 
-WWW = Path(__file__).resolve().parent / "www"
+HERE = Path(__file__).resolve().parent
+WWW = HERE / "www"
 PROFILE = "satranc"
 TAILSCALE = ipaddress.ip_network("100.64.0.0/10")
 
@@ -155,7 +156,7 @@ def main():
     app.setApplicationName("satranc")
     app.setApplicationDisplayName("Satranç")
     app.setDesktopFileName("satranc")
-    app.setWindowIcon(QIcon.fromTheme("satranc"))
+    app.setWindowIcon(QIcon.fromTheme("satranc", QIcon(str(HERE / "satranc.png"))))
 
     view = QWebEngineView()
     profile = QWebEngineProfile(PROFILE, app)
